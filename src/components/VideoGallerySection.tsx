@@ -448,33 +448,11 @@ export const VideoGallerySection: React.FC<VideoGallerySectionProps> = ({
                   style={{
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'space-between',
+                    justifyContent: 'flex-end',
                     gap: '0.75rem',
                     flexWrap: 'wrap',
                   }}
                 >
-                  <button
-                    type="button"
-                    onClick={() => setActiveModalVideo(video)}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.45rem',
-                      padding: '0.5rem 0.95rem',
-                      borderRadius: '999px',
-                      border: '1px solid rgba(217, 155, 78, 0.4)',
-                      background: 'rgba(217, 155, 78, 0.1)',
-                      color: 'var(--accent-gold-bright)',
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: '0.7rem',
-                      letterSpacing: '0.08em',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <Play size={12} fill="currentColor" />
-                    <span>WATCH VIDEO</span>
-                  </button>
-
                   <button
                     type="button"
                     onClick={() => onBookSimilar(video)}
