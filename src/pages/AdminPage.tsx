@@ -17,13 +17,19 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
+import { upload } from '@vercel/blob/client';
 import {
   BOOKING_OCCASIONS,
+  DEFAULT_HERO_IMAGE,
   GALLERY_CATEGORIES,
   GalleryPhoto,
   PerformanceVideo,
   VIDEO_CATEGORIES,
 } from '../data/artistData';
+
+function sanitizeBlobName(name: string) {
+  return name.replace(/[^a-zA-Z0-9._-]/g, '-').replace(/-+/g, '-').slice(0, 60);
+}
 
 interface AdminPageProps {
   onMediaUpdated: (videos: PerformanceVideo[], photos: GalleryPhoto[], heroImage?: string) => void;
@@ -39,6 +45,8 @@ interface QueuedMediaFile {
 export const AdminPage: React.FC<AdminPageProps> = ({ onMediaUpdated }) => {
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
+  const [serverMode, setServerMode] = useState<'local' | 'vercel-blob' | 'vercel-unconfigured'>('local');
+  const [setupHint, setSetupHint] = useState<string | null>(null);
 
   // Login state
   const [passcode, setPasscode] = useState('');
@@ -53,7 +61,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onMediaUpdated }) => {
   );
   const [togglingMaintenance, setTogglingMaintenance] = useState(false);
   const [maintenanceFeedback, setMaintenanceFeedback] = useState<string | null>(null);
-  const [heroImage, setHeroImage] = useState<string>('/images/hero-gurmeet.jpg');
+  const [heroImage, setHeroImage] = useState<string>(DEFAULT_HERO_IMAGE);
   const [updatingHero, setUpdatingHero] = useState(false);
   const [heroMsg, setHeroMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const heroInputRef = useRef<HTMLInputElement>(null);
@@ -114,7 +122,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onMediaUpdated }) => {
       if (typeof data.maintenanceMessage === 'string' && data.maintenanceMessage.trim()) {
         setMaintenanceMsgInput(data.maintenanceMessage);
       }
-      const nextHero = data.heroImage || '/images/hero-gurmeet.jpg';
+      const nextHero = data.heroImage || DEFAULT_HERO_IMAGE;
       setHeroImage(nextHero);
       setVideos(data.videos || []);
       setPhotos(data.photos || []);
@@ -128,12 +136,34 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onMediaUpdated }) => {
     const check = async () => {
       try {
         const res = await fetch('/api/admin/session');
-        if (res.ok) {
-          const data = (await res.json()) as { authenticated: boolean };
-          setAuthenticated(Boolean(data.authenticated));
-          if (data.authenticated) {
-            await loadMedia();
-          }
+        const ct = res.headers.get('content-type') || '';
+        if (!res.ok || !ct.includes('application/json')) {
+          throw new Error('Admin API unavailable');
+        }
+        const data = (await res.json()) as {
+          authenticated: boolean;
+          mode?: 'local' | 'vercel-blob' | 'vercel-unconfigured';
+          configured?: { passcode?: boolean; blob?: boolean };
+        };
+        const mode = data.mode || 'local';
+        setServerMode(mode);
+
+        const missing: string[] = [];
+        if (data.configured && !data.configured.passcode) {
+          missing.push('ADMIN_PASSCODE env var');
+        }
+        if (mode === 'vercel-unconfigured' || (mode !== 'local' && data.configured && !data.configured.blob)) {
+          missing.push('a Public Vercel Blob store (BLOB_READ_WRITE_TOKEN)');
+        }
+        if (missing.length > 0) {
+          setSetupHint(
+            `One-time Vercel setup needed: add ${missing.join(' and ')} in Vercel Project Settings, then redeploy.`
+          );
+        }
+
+        setAuthenticated(Boolean(data.authenticated));
+        if (data.authenticated) {
+          await loadMedia();
         }
       } catch {
         setAuthError('Admin API server is not running. Start with npm start.');
@@ -217,12 +247,25 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onMediaUpdated }) => {
     setUpdatingHero(true);
     setHeroMsg(null);
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      const res = await fetch('/api/admin/hero-image', {
-        method: 'POST',
-        body: formData,
-      });
+      let res: Response;
+      if (serverMode === 'vercel-blob') {
+        const blob = await upload(`hero/${Date.now()}-${sanitizeBlobName(file.name)}`, file, {
+          access: 'public',
+          handleUploadUrl: '/api/admin/blob-upload',
+        });
+        res = await fetch('/api/admin/register-hero', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: blob.url }),
+        });
+      } else {
+        const formData = new FormData();
+        formData.append('file', file);
+        res = await fetch('/api/admin/hero-image', {
+          method: 'POST',
+          body: formData,
+        });
+      }
       const data = (await res.json()) as {
         heroImage?: string;
         error?: string;
@@ -237,8 +280,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onMediaUpdated }) => {
         onMediaUpdated(data.gallery.videos, data.gallery.photos, data.heroImage);
       }
       setHeroMsg({ type: 'ok', text: 'Hero stage portrait updated on the live website!' });
-    } catch {
-      setHeroMsg({ type: 'err', text: 'Network error while updating hero image.' });
+    } catch (err) {
+      setHeroMsg({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Network error while updating hero image.',
+      });
     } finally {
       setUpdatingHero(false);
       if (heroInputRef.current) heroInputRef.current.value = '';
@@ -315,7 +361,30 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onMediaUpdated }) => {
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const handleUploadSubmit = (e: React.FormEvent) => {
+  const applyUploadedGalleryResponse = (res: {
+    count?: number;
+    items?: Array<{ kind: 'video' | 'photo' }>;
+    gallery?: { heroImage?: string; videos: PerformanceVideo[]; photos: GalleryPhoto[] };
+  }) => {
+    if (!res.gallery) return;
+    setVideos(res.gallery.videos);
+    setPhotos(res.gallery.photos);
+    onMediaUpdated(res.gallery.videos, res.gallery.photos, res.gallery.heroImage);
+    const uploadedVideos = (res.items || []).filter((i) => i.kind === 'video').length;
+    const uploadedPhotos = (res.items || []).filter((i) => i.kind === 'photo').length;
+    setManageTab(uploadedVideos > 0 && uploadedPhotos === 0 ? 'videos' : 'photos');
+    handleClearQueue();
+    setTitle('');
+    setCaption('');
+    setUploadProgress(0);
+    const total = res.count || queuedFiles.length;
+    setUploadMsg({
+      type: 'ok',
+      text: `Uploaded and published ${total} ${total === 1 ? 'item' : 'items'} to the live gallery!`,
+    });
+  };
+
+  const handleUploadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (queuedFiles.length === 0) {
       setUploadMsg({ type: 'err', text: 'Please select one or more images/videos first.' });
@@ -324,6 +393,71 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onMediaUpdated }) => {
     setUploading(true);
     setUploadProgress(0);
     setUploadMsg(null);
+
+    if (serverMode === 'vercel-blob') {
+      try {
+        const uploadedMeta: Array<{ url: string; contentType: string; originalname: string }> = [];
+        const totalFiles = queuedFiles.length;
+
+        for (let idx = 0; idx < totalFiles; idx++) {
+          const item = queuedFiles[idx];
+          const blob = await upload(
+            `media/${Date.now()}-${idx}-${sanitizeBlobName(item.file.name)}`,
+            item.file,
+            {
+              access: 'public',
+              handleUploadUrl: '/api/admin/blob-upload',
+              multipart: item.file.size > 4 * 1024 * 1024,
+              onUploadProgress: ({ percentage }) => {
+                const overall = Math.round(((idx + percentage / 100) / totalFiles) * 95);
+                setUploadProgress(overall);
+              },
+            }
+          );
+          uploadedMeta.push({
+            url: blob.url,
+            contentType: item.file.type || blob.contentType || 'application/octet-stream',
+            originalname: item.file.name,
+          });
+        }
+
+        const regRes = await fetch('/api/admin/register-batch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            files: uploadedMeta,
+            title: title.trim(),
+            category,
+            venue: venue.trim(),
+            caption: caption.trim(),
+            ensemble: ensemble.trim(),
+            occasionId,
+            layoutSpan,
+            showTitle,
+          }),
+        });
+        const data = (await regRes.json()) as {
+          count?: number;
+          items?: Array<{ kind: 'video' | 'photo' }>;
+          error?: string;
+          gallery?: { heroImage?: string; videos: PerformanceVideo[]; photos: GalleryPhoto[] };
+        };
+        if (regRes.ok && data.gallery) {
+          setUploadProgress(100);
+          applyUploadedGalleryResponse(data);
+        } else {
+          setUploadMsg({ type: 'err', text: data.error || 'Could not register uploaded media.' });
+        }
+      } catch (err) {
+        setUploadMsg({
+          type: 'err',
+          text: err instanceof Error ? err.message : 'Network error during Blob upload.',
+        });
+      } finally {
+        setUploading(false);
+      }
+      return;
+    }
 
     const formData = new FormData();
     queuedFiles.forEach((q) => {
@@ -358,21 +492,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onMediaUpdated }) => {
           gallery?: { heroImage?: string; videos: PerformanceVideo[]; photos: GalleryPhoto[] };
         };
         if (xhr.status >= 200 && xhr.status < 300 && res.gallery) {
-          setVideos(res.gallery.videos);
-          setPhotos(res.gallery.photos);
-          onMediaUpdated(res.gallery.videos, res.gallery.photos, res.gallery.heroImage);
-          const uploadedVideos = (res.items || []).filter((i) => i.kind === 'video').length;
-          const uploadedPhotos = (res.items || []).filter((i) => i.kind === 'photo').length;
-          setManageTab(uploadedVideos > 0 && uploadedPhotos === 0 ? 'videos' : 'photos');
-          handleClearQueue();
-          setTitle('');
-          setCaption('');
-          setUploadProgress(0);
-          const total = res.count || queuedFiles.length;
-          setUploadMsg({
-            type: 'ok',
-            text: `Uploaded and published ${total} ${total === 1 ? 'item' : 'items'} to the live gallery!`,
-          });
+          applyUploadedGalleryResponse(res);
         } else {
           setUploadMsg({ type: 'err', text: res.error || 'Upload failed.' });
         }
@@ -536,6 +656,24 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onMediaUpdated }) => {
           <p style={{ fontSize: '0.88rem', color: 'var(--ink-secondary)', marginBottom: '1.5rem' }}>
             Enter your private studio passcode to upload videos, add photos, or manage the live gallery.
           </p>
+
+          {setupHint && (
+            <div
+              role="status"
+              style={{
+                padding: '0.75rem 0.95rem',
+                borderRadius: '10px',
+                background: 'rgba(217, 155, 78, 0.12)',
+                border: '1px solid rgba(217, 155, 78, 0.45)',
+                color: 'var(--accent-gold-bright)',
+                fontSize: '0.82rem',
+                lineHeight: 1.5,
+                marginBottom: '1rem',
+              }}
+            >
+              {setupHint}
+            </div>
+          )}
 
           {authError && (
             <div
@@ -935,7 +1073,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onMediaUpdated }) => {
               <span>{updatingHero ? 'Updating...' : 'Update Hero Image'}</span>
             </button>
 
-            {heroImage !== '/images/hero-gurmeet.jpg' && (
+            {heroImage !== DEFAULT_HERO_IMAGE && (
               <button
                 type="button"
                 disabled={updatingHero}
