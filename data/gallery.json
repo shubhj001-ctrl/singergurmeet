@@ -1,0 +1,140 @@
+{
+  "maintenanceMode": false,
+  "maintenanceMessage": "Website is currently under maintenance. Please come back after sometime.",
+  "heroImage": "/uploads/images/1797601679974-whatsapp-image-2026-12-14-at-12-35-56-am.jpeg",
+  "videos": [],
+  "photos": [
+    {
+      "id": "img-1797602198008-11",
+      "code": "FRAME // 18",
+      "category": "stage",
+      "categoryLabel": "Live Stage",
+      "title": "081c7e51 dc21 4c63 bda2 2f5f848df0fd",
+      "venue": "Prayagraj, Uttar Pradesh",
+      "caption": "Live performance photography from Singer Gurmeet.",
+      "image": "/uploads/images/1797602198006-081c7e51-dc21-4c63-bda2-2f5f848df0fd-jpg.jpg",
+      "layoutSpan": "standard",
+      "showTitle": false
+    },
+    {
+      "id": "img-1797602198008-10",
+      "code": "FRAME // 17",
+      "category": "stage",
+      "categoryLabel": "Live Stage",
+      "title": "3a8879e8 4c16 4e7e 811e b4aca89145b5",
+      "venue": "Prayagraj, Uttar Pradesh",
+      "caption": "Live performance photography from Singer Gurmeet.",
+      "image": "/uploads/images/1797602198004-3a8879e8-4c16-4e7e-811e-b4aca89145b5-jpg.jpg",
+      "layoutSpan": "standard",
+      "showTitle": false
+    },
+    {
+      "id": "img-1797602198008-9",
+      "code": "FRAME // 16",
+      "category": "stage",
+      "categoryLabel": "Live Stage",
+      "title": "4a4f3a6a e847 4d90 87ef bdb62c9c6390",
+      "venue": "Prayagraj, Uttar Pradesh",
+      "caption": "Live performance photography from Singer Gurmeet.",
+      "image": "/uploads/images/1797602198002-4a4f3a6a-e847-4d90-87ef-bdb62c9c6390-jpg.jpg",
+      "layoutSpan": "standard",
+      "showTitle": false
+    },
+    {
+      "id": "img-1797602198008-8",
+      "code": "FRAME // 15",
+      "category": "stage",
+      "categoryLabel": "Live Stage",
+      "title": "621147a1 1bef 404a 83f0 cbc002c5345b",
+      "venue": "Prayagraj, Uttar Pradesh",
+      "caption": "Live performance photography from Singer Gurmeet.",
+      "image": "/uploads/images/1797602197999-621147a1-1bef-404a-83f0-cbc002c5345b-jpg.jpg",
+      "layoutSpan": "standard",
+      "showTitle": false
+    },
+    {
+      "id": "img-1797602198008-7",
+      "code": "FRAME // 14",
+      "category": "stage",
+      "categoryLabel": "Live Stage",
+      "title": "9ad820c8 0ac2 4b6a af92 a3dc52932e52 1",
+      "venue": "Prayagraj, Uttar Pradesh",
+      "caption": "Live performance photography from Singer Gurmeet.",
+      "image": "/uploads/images/1797602197998-9ad820c8-0ac2-4b6a-af92-a3dc52932e52-1-j.jpg",
+      "layoutSpan": "standard",
+      "showTitle": false
+    },
+    {
+      "id": "img-1797602198008-5",
+      "code": "FRAME // 12",
+      "category": "stage",
+      "categoryLabel": "Live Stage",
+      "title": "c2d0df2f 49cd 4ebc a4b8 6690b80a5940",
+      "venue": "Prayagraj, Uttar Pradesh",
+      "caption": "Live performance photography from Singer Gurmeet.",
+      "image": "/uploads/images/1797602197995-c2d0df2f-49cd-4ebc-a4b8-6690b80a5940-jpg.jpg",
+      "layoutSpan": "standard",
+      "showTitle": false
+    },
+    {
+      "id": "img-1797602198008-4",
+      "code": "FRAME // 11",
+      "category": "stage",
+      "categoryLabel": "Live Stage",
+      "title": "e83f38af fcd1 47fa 8b6e 0ebb13a6f05c",
+      "venue": "Prayagraj, Uttar Pradesh",
+      "caption": "Live performance photography from Singer Gurmeet.",
+      "image": "/uploads/images/1797602197993-e83f38af-fcd1-47fa-8b6e-0ebb13a6f05c-jpg.jpg",
+      "layoutSpan": "standard",
+      "showTitle": false
+    },
+    {
+      "id": "img-1797602198008-3",
+      "code": "FRAME // 10",
+      "category": "stage",
+      "categoryLabel": "Live Stage",
+      "title": "ea48ec6e c5d3 4ed6 8b95 d3ee9bcf7040",
+      "venue": "Prayagraj, Uttar Pradesh",
+      "caption": "Live performance photography from Singer Gurmeet.",
+      "image": "/uploads/images/1797602197992-ea48ec6e-c5d3-4ed6-8b95-d3ee9bcf7040-jpg.jpg",
+      "layoutSpan": "standard",
+      "showTitle": false
+    },
+    {
+      "id": "img-1797602198008-2",
+      "code": "FRAME // 09",
+      "category": "stage",
+      "categoryLabel": "Live Stage",
+      "title": "IMG 3229",
+      "venue": "Prayagraj, Uttar Pradesh",
+      "caption": "Live performance photography from Singer Gurmeet.",
+      "image": "/uploads/images/1797602197981-img_3229.jpeg",
+      "layoutSpan": "standard",
+      "showTitle": false
+    },
+    {
+      "id": "img-1797602198008-1",
+      "code": "FRAME // 08",
+      "category": "stage",
+      "categoryLabel": "Live Stage",
+      "title": "IMG 3231",
+      "venue": "Prayagraj, Uttar Pradesh",
+      "caption": "Live performance photography from Singer Gurmeet.",
+      "image": "/uploads/images/1797602197958-img_3231.jpeg",
+      "layoutSpan": "standard",
+      "showTitle": false
+    },
+    {
+      "id": "img-1797602198008-0",
+      "code": "FRAME // 07",
+      "category": "stage",
+      "categoryLabel": "Live Stage",
+      "title": "IMG 3257 1",
+      "venue": "Prayagraj, Uttar Pradesh",
+      "caption": "Live performance photography from Singer Gurmeet.",
+      "image": "/uploads/images/1797602197936-img_3257-1.jpeg",
+      "layoutSpan": "standard",
+      "showTitle": false
+    }
+  ]
+}
